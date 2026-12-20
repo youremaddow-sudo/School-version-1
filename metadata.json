@@ -1,0 +1,6 @@
+{
+  "name": "Fatuga School",
+  "description": "A refined school management app for attendance, exam marks, student results, and class accounts in four languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

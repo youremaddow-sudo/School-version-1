@@ -1,0 +1,342 @@
+@import "tailwindcss";
+
+:root {
+  --emerald-deep: #064e3b;
+  --teal-rich: #0f766e;
+  --midnight-blue: #1e3a5f;
+  --gold-warm: #d4a94a;
+  --gold-soft: #e6c675;
+  --ivory-canvas: #faf8f3;
+  --ivory-surface: #ffffff;
+  --ivory-muted: #f2eee4;
+  --ink-primary: #142220;
+  --ink-secondary: #4a5c59;
+  --ink-muted: #6e7f7c;
+  --border-subtle: rgba(20, 34, 32, 0.08);
+  --border-gold: rgba(212, 169, 74, 0.34);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Noto Sans Ethiopic', system-ui, sans-serif;
+    background-color: var(--ivory-canvas);
+    color: var(--ink-primary);
+  }
+
+  html[dir='rtl'] {
+    font-family: 'Noto Sans Arabic', 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-serif-display {
+    font-family: 'Cormorant Garamond', 'Amiri', 'Noto Sans Ethiopic', Georgia, serif;
+    text-wrap: balance;
+  }
+
+  html[dir='rtl'] h1,
+  html[dir='rtl'] h2,
+  html[dir='rtl'] h3,
+  html[dir='rtl'] .font-serif-display {
+    font-family: 'Amiri', 'Cormorant Garamond', Georgia, serif;
+  }
+
+  .font-mono-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Signature 4-color blended luxury gradient */
+.fatuga-gradient-bg {
+  background:
+    radial-gradient(ellipse 85% 75% at 12% 18%, rgba(212, 169, 74, 0.24) 0%, transparent 55%),
+    radial-gradient(ellipse 75% 80% at 88% 82%, rgba(15, 118, 110, 0.55) 0%, transparent 58%),
+    linear-gradient(138deg, #064e3b 0%, #0b5d4e 28%, #0f766e 56%, #1e3a5f 100%);
+}
+
+.fatuga-sidebar-gradient {
+  background:
+    radial-gradient(ellipse 140% 45% at 10% 4%, rgba(212, 169, 74, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 130% 45% at 95% 96%, rgba(15, 118, 110, 0.35) 0%, transparent 65%),
+    linear-gradient(175deg, #064e3b 0%, #0b594b 36%, #0f766e 68%, #1e3a5f 100%);
+}
+
+.fatuga-hero-gradient {
+  background:
+    radial-gradient(ellipse 65% 110% at 94% 12%, rgba(212, 169, 74, 0.26) 0%, transparent 58%),
+    linear-gradient(122deg, #064e3b 0%, #0f766e 58%, #1e3a5f 100%);
+}
+
+.fatuga-gold-btn {
+  background: linear-gradient(135deg, #d4a94a 0%, #e4c16a 52%, #c79838 100%);
+  color: #10211d;
+  box-shadow: 0 8px 22px -6px rgba(212, 169, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.fatuga-gold-btn:hover {
+  background: linear-gradient(135deg, #dfb555 0%, #edd07c 52%, #cfa03e 100%);
+}
+
+.fatuga-glass-dark {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(212, 169, 74, 0.3);
+  box-shadow: 0 28px 60px -18px rgba(4, 24, 22, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.fatuga-glass-pill {
+  background: rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 169, 74, 0.24);
+}
+
+.fatuga-card {
+  background: #ffffff;
+  border: 1px solid rgba(212, 169, 74, 0.22);
+  box-shadow: 0 14px 34px -18px rgba(6, 78, 59, 0.12), 0 2px 6px -2px rgba(20, 34, 32, 0.04);
+}
+
+.fatuga-card-hover {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.fatuga-card-hover:hover {
+  transform: translateY(-4px) scale(1.012);
+  border-color: rgba(212, 169, 74, 0.58);
+  box-shadow:
+    0 24px 44px -18px rgba(6, 78, 59, 0.22),
+    0 6px 14px -4px rgba(212, 169, 74, 0.22);
+}
+
+.fatuga-card-hover:active {
+  transform: translateY(-1px) scale(0.994);
+}
+
+/* Custom subtle scrollbars for spreadsheets */
+.spreadsheet-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.spreadsheet-scroll::-webkit-scrollbar-track {
+  background: #f2eee4;
+  border-radius: 999px;
+}
+
+.spreadsheet-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 118, 110, 0.28);
+  border-radius: 999px;
+}
+
+.spreadsheet-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(6, 78, 59, 0.45);
+}
+
+/* Print login cards cleanly */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .printable-login-cards,
+  .printable-login-cards * {
+    visibility: visible;
+  }
+  .printable-login-cards {
+    position: fixed;
+    inset: 0;
+    background: #ffffff !important;
+    padding: 20px !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Subtle luxury entrance & interaction motion (compositor-only) */
+@keyframes fatuga-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fatuga-screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fatuga-title-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fatuga-title-enter-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fatuga-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.945);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fatuga-bell-ring {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes fatuga-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fatuga-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fatuga-slide-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.fatuga-rise {
+  animation: fatuga-rise 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fatuga-screen-enter {
+  animation: fatuga-screen-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fatuga-title-enter {
+  animation: fatuga-title-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[dir='rtl'] .fatuga-title-enter {
+  animation: fatuga-title-enter-rtl 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fatuga-card-pop {
+  animation: fatuga-card-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fatuga-bell-ring {
+  transform-origin: top center;
+  animation: fatuga-bell-ring 950ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
+}
+
+.fatuga-fade-in {
+  animation: fatuga-fade-in 240ms ease-out both;
+}
+
+.fatuga-drawer-in {
+  animation: fatuga-slide-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[dir='rtl'] .fatuga-drawer-in {
+  animation: fatuga-slide-in-rtl 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fatuga-delay-1 {
+  animation-delay: 55ms;
+}
+.fatuga-delay-2 {
+  animation-delay: 110ms;
+}
+.fatuga-delay-3 {
+  animation-delay: 165ms;
+}
+.fatuga-delay-4 {
+  animation-delay: 220ms;
+}
+.fatuga-delay-5 {
+  animation-delay: 275ms;
+}
+.fatuga-delay-6 {
+  animation-delay: 330ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
