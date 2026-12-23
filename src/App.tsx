@@ -98,6 +98,15 @@ interface LocalSnapshot {
   adminEmails?: AdminEmailEntry[];
 }
 
+function toAccountEmail(name: string, fallbackUsername: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '');
+  const local = slug.length >= 2 ? slug : fallbackUsername || 'member';
+  return `${local}@fatugaschool.edu`;
+}
+
 function loadLocalSnapshot(): LocalSnapshot | null {
   try {
     const raw = window.localStorage.getItem(LOCAL_STATE_KEY);
@@ -120,6 +129,7 @@ export default function App() {
   const [needsSeed, setNeedsSeed] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [verifyNotice, setVerifyNotice] = useState('');
+  const [cloudError, setCloudError] = useState<string | null>(null);
 
   const [role, setRole] = useState<Role>('admin');
   const [userName, setUserName] = useState<string>('Dr. Abdiqani Shire');
@@ -313,11 +323,10 @@ export default function App() {
           user.displayName ?? '',
           user.emailVerified
         );
-        const userEmailLower = (user.email ?? '').toLowerCase();
-        const isListedAdminEmail =
-          user.emailVerified &&
-          adminEmails.some((a) => a.status === 'active' && a.email.toLowerCase() === userEmailLower);
-        const resolvedRole: Role = isListedAdminEmail ? 'admin' : profile.role;
+        // Trust strictly the server-backed Firestore role (bootstrapped admin email or /admins/{uid} or /teachers/{uid})
+        // so the client never sends Admin queries that Firestore rules would reject.
+        const resolvedRole: Role = profile.role;
+        setCloudError(null);
 
         setRole(resolvedRole);
         setUserName(profile.displayName);
@@ -356,6 +365,11 @@ export default function App() {
         }
       } catch (err) {
         console.error('Failed loading Firebase session:', err);
+        setCloudError(
+          language === 'ar'
+            ? 'تعذّر تحميل بعض البيانات من Firestore. تحقق من صلاحيات الحساب أو اتصال الإنترنت.'
+            : 'Unable to load records from Firestore. Please check account permissions or network connection.'
+        );
       } finally {
         setDataLoading(false);
       }
@@ -411,9 +425,25 @@ export default function App() {
 
   const canWriteCloud = Boolean(firebaseUser && firebaseUser.emailVerified && !needsSeed);
 
+  const runCloudOp = (op: Promise<void>) => {
+    void op
+      .then(() => {
+        setCloudError(null);
+      })
+      .catch((err) => {
+        console.error('Firestore write failed:', err);
+        setCloudError(
+          language === 'ar'
+            ? 'تعذّر حفظ التغيير في Firestore — قد تكون الصلاحيات أو الاتصال بالإنترنت بحاجة إلى مراجعة.'
+            : 'Could not save change to Firestore. Please verify account permissions and connection.'
+        );
+      });
+  };
+
   const handleSeedCloud = async () => {
     if (!firebaseUser) return;
     setSeeding(true);
+    setCloudError(null);
     try {
       await seedInitialSchoolData();
       const data = await loadSchoolData(role, firebaseUser.uid);
@@ -429,6 +459,13 @@ export default function App() {
       }
       if (data.announcements.length > 0) setAnnouncements(data.announcements);
       setNeedsSeed(false);
+    } catch (err) {
+      console.error('Failed seeding Firestore:', err);
+      setCloudError(
+        language === 'ar'
+          ? 'فشل تحميل البيانات الأولية إلى Firestore. تأكد من تسجيل الدخول بحساب المدير الموثّق.'
+          : 'Failed to seed initial data to Firestore. Make sure you are signed in as the verified Admin.'
+      );
     } finally {
       setSeeding(false);
     }
@@ -448,6 +485,7 @@ export default function App() {
     setSessionActive(false);
     setActiveTeacherId(undefined);
     setVerifyNotice('');
+    setCloudError(null);
     if (firebaseUser) {
       await signOut(auth);
     }
@@ -476,8 +514,8 @@ export default function App() {
     setExams((prev) => [...prev, starterSheet]);
     setSelectedClassId(created.id);
     if (canWriteCloud) {
-      void saveClass(created);
-      void saveExamSheet(starterSheet, true);
+      runCloudOp(saveClass(created));
+      runCloudOp(saveExamSheet(starterSheet, true));
     }
     notifySync(
       language === 'ar'
@@ -490,7 +528,7 @@ export default function App() {
     if (role !== 'admin') return;
     setClasses((prev) => prev.map((c) => (c.id === updatedClass.id ? updatedClass : c)));
     if (canWriteCloud) {
-      void updateClass(updatedClass);
+      runCloudOp(updateClass(updatedClass));
     }
     notifySync(
       language === 'ar'
@@ -514,9 +552,9 @@ export default function App() {
     setExamReminders((prev) => prev.filter((r) => r.classId !== classId));
     setTeacherSchedules((prev) => prev.filter((s) => s.classId !== classId));
     if (canWriteCloud) {
-      void deleteClass(classId);
+      runCloudOp(deleteClass(classId));
       for (const slot of orphanedSlots) {
-        void deleteTeacherScheduleSlot(slot.id);
+        runCloudOp(deleteTeacherScheduleSlot(slot.id));
       }
     }
     notifySync(
@@ -552,9 +590,8 @@ export default function App() {
     });
 
     if (canWriteCloud) {
-      void saveTeacher(created);
-      const slug = created.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
-      void saveAccountDirectory(autoAccount, `${slug}@fatugaschool.edu`);
+      runCloudOp(saveTeacher(created));
+      runCloudOp(saveAccountDirectory(autoAccount, toAccountEmail(created.name, autoAccount.username)));
     }
     notifySync(
       language === 'ar'
@@ -575,7 +612,7 @@ export default function App() {
       return [...prev, slot];
     });
     if (canWriteCloud) {
-      void saveTeacherScheduleSlot(slot);
+      runCloudOp(saveTeacherScheduleSlot(slot));
     }
     notifySync(
       language === 'ar'
@@ -588,7 +625,7 @@ export default function App() {
     if (role !== 'admin') return;
     setTeacherSchedules((prev) => prev.filter((s) => s.id !== slotId));
     if (canWriteCloud) {
-      void deleteTeacherScheduleSlot(slotId);
+      runCloudOp(deleteTeacherScheduleSlot(slotId));
     }
     notifySync(
       language === 'ar' ? 'تم مسح الحصة من الجدول' : 'Timetable slot removed'
@@ -609,7 +646,7 @@ export default function App() {
     };
     setTeacherAttendance((prev) => ({ ...prev, [key]: updatedRow }));
     if (canWriteCloud) {
-      void saveTeacherAttendanceDay(weekId, teacherId, updatedRow);
+      runCloudOp(saveTeacherAttendanceDay(weekId, teacherId, updatedRow));
     }
   };
 
@@ -631,7 +668,7 @@ export default function App() {
     });
     if (canWriteCloud) {
       for (const tid of teacherIds) {
-        void saveTeacherAttendanceDay(weekId, tid, allP);
+        runCloudOp(saveTeacherAttendanceDay(weekId, tid, allP));
       }
     }
   };
@@ -641,7 +678,7 @@ export default function App() {
     const created: ExamReminder = { ...reminder, id: `rem-${Date.now()}` };
     setExamReminders((prev) => [...prev, created]);
     if (canWriteCloud) {
-      void saveExamReminder(created, true);
+      runCloudOp(saveExamReminder(created, true));
     }
     notifySync(
       language === 'ar'
@@ -654,7 +691,7 @@ export default function App() {
     if (role !== 'admin') return;
     setExamReminders((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
     if (canWriteCloud) {
-      void saveExamReminder(updated, false);
+      runCloudOp(saveExamReminder(updated, false));
     }
     notifySync(
       language === 'ar' ? 'تم تحديث موعد الامتحان' : 'Exam reminder updated across all screens'
@@ -665,7 +702,7 @@ export default function App() {
     if (role !== 'admin') return;
     setExamReminders((prev) => prev.filter((r) => r.id !== reminderId));
     if (canWriteCloud) {
-      void deleteExamReminder(reminderId);
+      runCloudOp(deleteExamReminder(reminderId));
     }
     notifySync(
       language === 'ar' ? 'تم حذف التذكير' : 'Exam reminder deleted'
@@ -701,9 +738,8 @@ export default function App() {
     });
 
     if (canWriteCloud) {
-      void saveStudent(created);
-      const slug = created.fullName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
-      void saveAccountDirectory(autoAccount, `${slug}@fatugaschool.edu`);
+      runCloudOp(saveStudent(created));
+      runCloudOp(saveAccountDirectory(autoAccount, toAccountEmail(created.fullName, autoAccount.username)));
     }
     notifySync(
       language === 'ar'
@@ -756,11 +792,10 @@ export default function App() {
 
     if (canWriteCloud) {
       for (const st of additions) {
-        void saveStudent(st);
+        runCloudOp(saveStudent(st));
       }
       for (const acc of newAccounts) {
-        const slug = acc.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
-        void saveAccountDirectory(acc, `${slug}@fatugaschool.edu`);
+        runCloudOp(saveAccountDirectory(acc, toAccountEmail(acc.name, acc.username)));
       }
     }
     notifySync(
@@ -786,7 +821,7 @@ export default function App() {
 
     const st = students.find((s) => s.id === studentId);
     if (canWriteCloud && st) {
-      void saveAttendanceDay(weekId, studentId, st.classId, updatedRow);
+      runCloudOp(saveAttendanceDay(weekId, studentId, st.classId, updatedRow));
     }
   };
 
@@ -809,7 +844,7 @@ export default function App() {
     if (canWriteCloud) {
       for (const sid of studentIds) {
         const st = students.find((s) => s.id === sid);
-        if (st) void saveAttendanceDay(weekId, sid, st.classId, allP);
+        if (st) runCloudOp(saveAttendanceDay(weekId, sid, st.classId, allP));
       }
     }
   };
@@ -820,7 +855,7 @@ export default function App() {
       window.clearTimeout(examSaveTimers.current[sheet.id]);
     }
     examSaveTimers.current[sheet.id] = window.setTimeout(() => {
-      void saveExamSheet(sheet, false);
+      runCloudOp(saveExamSheet(sheet, false));
     }, 1000);
   };
 
@@ -857,7 +892,7 @@ export default function App() {
         if (sheet.id !== sheetId) return sheet;
         const updated: ExamSheet = { ...sheet, status };
         if (canWriteCloud) {
-          void saveExamSheet(updated, false);
+          runCloudOp(saveExamSheet(updated, false));
         }
         return updated;
       })
@@ -882,7 +917,7 @@ export default function App() {
     };
     setExams((prev) => [...prev, newSheet]);
     if (canWriteCloud) {
-      void saveExamSheet(newSheet, true);
+      runCloudOp(saveExamSheet(newSheet, true));
     }
     return id;
   };
@@ -898,7 +933,7 @@ export default function App() {
           columns: [...sheet.columns, { id: colId, label, maxScore }],
         };
         if (canWriteCloud) {
-          void saveExamSheet(updated, false);
+          runCloudOp(saveExamSheet(updated, false));
         }
         return updated;
       })
@@ -913,7 +948,6 @@ export default function App() {
       const tr = teachers.find((x) => x.id === personId);
       if (!tr) return;
       const cls = classes.find((c) => c.id === tr.homeClassId);
-      const slug = tr.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
       const created: Account = {
         id: nowId,
         type: 'teacher',
@@ -926,13 +960,12 @@ export default function App() {
       };
       setAccounts((prev) => [created, ...prev]);
       if (canWriteCloud) {
-        void saveAccountDirectory(created, `${slug}@fatugaschool.edu`);
+        runCloudOp(saveAccountDirectory(created, toAccountEmail(tr.name, created.username)));
       }
     } else {
       const st = students.find((x) => x.id === personId);
       if (!st) return;
       const cls = classes.find((c) => c.id === st.classId);
-      const slug = st.fullName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
       const created: Account = {
         id: nowId,
         type: 'student',
@@ -945,7 +978,7 @@ export default function App() {
       };
       setAccounts((prev) => [created, ...prev]);
       if (canWriteCloud) {
-        void saveAccountDirectory(created, `${slug}@fatugaschool.edu`);
+        runCloudOp(saveAccountDirectory(created, toAccountEmail(st.fullName, created.username)));
       }
     }
   };
@@ -964,7 +997,7 @@ export default function App() {
         if (acc.id !== accountId) return acc;
         const nextStatus = acc.status === 'active' ? 'disabled' : 'active';
         if (canWriteCloud) {
-          void updateAccountDirectoryStatus(accountId, nextStatus);
+          runCloudOp(updateAccountDirectoryStatus(accountId, nextStatus));
         }
         return { ...acc, status: nextStatus };
       })
@@ -1015,6 +1048,22 @@ export default function App() {
             className="cursor-pointer rounded-[10px] border border-[#92400E]/30 bg-white px-3 py-1.5 font-semibold text-[#92400E] hover:bg-[#FAF8F3]"
           >
             Resend verification
+          </button>
+        </div>
+      )}
+
+      {cloudError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-red-300 bg-red-50 px-5 py-3 text-xs text-[#991B1B]"
+        >
+          <span>{cloudError}</span>
+          <button
+            type="button"
+            onClick={() => setCloudError(null)}
+            className="cursor-pointer rounded-[10px] border border-red-200 bg-white px-3 py-1 font-semibold text-[#991B1B] hover:bg-red-100/60"
+          >
+            {language === 'ar' ? 'إغلاق' : 'Dismiss'}
           </button>
         </div>
       )}

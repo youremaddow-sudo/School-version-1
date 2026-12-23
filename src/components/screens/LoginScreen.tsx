@@ -57,6 +57,16 @@ export function LoginScreen({
     ) {
       return 'Incorrect admin email or password.';
     }
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Domain "${host}" is not authorized in Firebase Console. Add it under Authentication → Settings → Authorized domains.`;
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Login popup was blocked by the browser. Please allow popups for this site and try again.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network error while reaching Firebase. Please check your internet connection and try again.';
+    }
     if (code === 'auth/popup-closed-by-user') {
       return 'Login popup was closed before completing.';
     }
